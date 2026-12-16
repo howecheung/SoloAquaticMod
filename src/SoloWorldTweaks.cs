@@ -61,6 +61,7 @@ namespace SoloAquaticMod
                 ProcGen.World world = data.world;
                 RemoveCrossPlanetRules(world);
                 ApplyMapSize(world, options);
+                ApplyCompactWorldRules(world);
                 ApplyExtraFeatures(world, options);
                 ApplyExtraTerrain(data, world, options);
                 ApplyExtraMobs(data, world, options);
@@ -94,11 +95,43 @@ namespace SoloAquaticMod
         {
             if (!options.UseCustomMapSize) return;
             Vector2I size = new Vector2I(
-                Mathf.Clamp(options.CustomWidth, 160, 384),
-                Mathf.Clamp(options.CustomHeight, 240, 448));
+                Mathf.Clamp(options.CustomWidth, 128, 384),
+                Mathf.Clamp(options.CustomHeight, 96, 448));
             if (world.worldsize.x != size.x || world.worldsize.y != size.y)
             {
                 SetProp(world, "worldsize", size);
+            }
+        }
+
+        /// <summary>
+        /// At 128x96 / 128x128 and other sub-160x240 sizes the full native
+        /// minCount/POI set cannot fit. Keep the same world and starting biome,
+        /// but turn optional native subworlds into weighted fillers and drop
+        /// native POI/geyser guarantee rules. Extra options are added afterwards.
+        /// </summary>
+        private static void ApplyCompactWorldRules(ProcGen.World world)
+        {
+            if (world.worldsize.x >= 160 && world.worldsize.y >= 240) return;
+
+            if (world.subworldFiles != null)
+            {
+                foreach (WeightedSubworldName subworld in world.subworldFiles)
+                {
+                    if (subworld == null) continue;
+                    if (string.Equals(subworld.name, world.startSubworldName, StringComparison.Ordinal)) continue;
+                    // Native minCounts are tuned for 160x274. On tiny maps they
+                    // would throw "Could not guarantee minCount", so make every
+                    // non-start subworld a weighted optional filler instead.
+                    subworld.minCount = 0;
+                }
+            }
+
+            // GuaranteeOne/GuaranteeAll POIs (reef, abyss, ocean, gravitas,
+            // curated geysers) do not fit on a tiny map. Drop the native list;
+            // ApplyExtraFeatures will append the player's explicit selections.
+            if (world.worldTemplateRules != null)
+            {
+                world.worldTemplateRules.Clear();
             }
         }
 
