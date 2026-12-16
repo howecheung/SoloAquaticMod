@@ -109,9 +109,14 @@ namespace SoloAquaticMod
         /// but turn optional native subworlds into weighted fillers and drop
         /// native POI/geyser guarantee rules. Extra options are added afterwards.
         /// </summary>
+        private static bool IsCompactWorld(Vector2I size)
+        {
+            return size.x < 160 || size.y < 240;
+        }
+
         private static void ApplyCompactWorldRules(ProcGen.World world)
         {
-            if (world.worldsize.x >= 160 && world.worldsize.y >= 240) return;
+            if (!IsCompactWorld(world.worldsize)) return;
 
             if (world.subworldFiles != null)
             {
@@ -134,6 +139,22 @@ namespace SoloAquaticMod
                 world.worldTemplateRules.Clear();
             }
 
+            // Native unknown-cell rules can leave some Voronoi nodes with an
+            // empty allowed set on a tiny map, producing blank regions. Append
+            // a final UnionWith fallback outside the surface band so every
+            // non-space node gets at least one filler subworld.
+            if (world.unknownCellsAllowedSubworlds != null)
+            {
+                string filler = FindCompactFiller(world);
+                if (!string.IsNullOrEmpty(filler))
+                {
+                    world.unknownCellsAllowedSubworlds.Add(MakeSubworldFilter(
+                        ProcGen.World.AllowedCellsFilter.Command.UnionWith,
+                        ProcGen.World.AllowedCellsFilter.TagCommand.DistanceFromTag,
+                        "AtSurface", 2, 999, new[] { filler }));
+                }
+            }
+
             // WorldLayout still requires OverworldMinNodes points. Native
             // 160x274 uses 18 points per fixed density; at 128x96 that can
             // yield fewer than the default minimum of 5. Use TinyStart's
@@ -149,6 +170,38 @@ namespace SoloAquaticMod
             }
         }
 
+        private static string FindCompactFiller(ProcGen.World world)
+        {
+            if (world.subworldFiles != null)
+            {
+                foreach (WeightedSubworldName subworld in world.subworldFiles)
+                {
+                    if (subworld == null || string.IsNullOrEmpty(subworld.name)) continue;
+                    if (string.Equals(subworld.name, world.startSubworldName, StringComparison.Ordinal)) continue;
+                    if (subworld.name.IndexOf("space", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    return subworld.name;
+                }
+            }
+            return world.startSubworldName;
+        }
+
+        private static ProcGen.World.AllowedCellsFilter MakeSubworldFilter(
+            ProcGen.World.AllowedCellsFilter.Command command,
+            ProcGen.World.AllowedCellsFilter.TagCommand tagCommand,
+            string tag,
+            int minDistance,
+            int maxDistance,
+            IEnumerable<string> subworldNames)
+        {
+            ProcGen.World.AllowedCellsFilter filter = MakeFilter(
+                command, tagCommand, tag, minDistance, maxDistance, null);
+            if (subworldNames != null)
+            {
+                SetProp(filter, "subworldNames", new List<string>(subworldNames));
+            }
+            return filter;
+        }
+
         private static void ApplyExtraFeatures(ProcGen.World world, SoloPlanetOptions options)
         {
             if (world.worldTemplateRules == null)
@@ -157,6 +210,13 @@ namespace SoloAquaticMod
             }
             List<ProcGen.World.TemplateSpawnRules> rules = world.worldTemplateRules;
             if (options.FeatureCounts == null) return;
+
+            bool compact = IsCompactWorld(world.worldsize);
+            if (compact)
+            {
+                Debug.Log("[SoloAquaticMod] Compact feature placement: " +
+                    options.FeatureCounts.Count + " selected types");
+            }
 
             foreach (KeyValuePair<string, int> pair in options.FeatureCounts)
             {
@@ -168,17 +228,18 @@ namespace SoloAquaticMod
                 {
                     // Each facility set is one controller plus three vents. Keep the
                     // huge controller POI to a sane maximum on small maps.
-                    AddGeothermalFacility(rules, Math.Min(count, 3), ruleId);
+                    AddGeothermalFacility(rules, Math.Min(count, 3), ruleId, compact);
                     continue;
                 }
-                AddTryRule(rules, new[] { name }, count, ruleId);
+                AddTryRule(rules, new[] { name }, count, ruleId, compact);
             }
         }
 
         private static void AddGeothermalFacility(
             List<ProcGen.World.TemplateSpawnRules> rules,
             int sets,
-            string ruleId)
+            string ruleId,
+            bool compact)
         {
             // A geothermal vent only receives material from a controller. Spawn one
             // controller and three vents so the DLC2 facility is usable after repair.
@@ -186,12 +247,12 @@ namespace SoloAquaticMod
             {
                 AddTryRule(rules,
                     new[] { "dlc2::poi/geothermal/geothermal_controller" },
-                    1, ruleId + "_controller" + set);
+                    1, ruleId + "_controller" + set, compact);
                 for (int i = 1; i <= 3; i++)
                 {
                     AddTryRule(rules,
                         new[] { "dlc2::poi/geothermal/geothermal_vent_" + i },
-                        1, ruleId + "_vent" + set + "_" + i);
+                        1, ruleId + "_vent" + set + "_" + i, compact);
                 }
             }
         }
@@ -217,7 +278,8 @@ namespace SoloAquaticMod
             List<ProcGen.World.TemplateSpawnRules> rules,
             IEnumerable<string> names,
             int times,
-            string ruleId)
+            string ruleId,
+            bool compact = false)
         {
             if (rules == null || times <= 0) return;
             List<string> valid = names
@@ -230,6 +292,11 @@ namespace SoloAquaticMod
                 Debug.LogWarning("[SoloAquaticMod] No valid templates for rule " + ruleId);
                 return;
             }
+            if (compact)
+            {
+                Debug.Log("[SoloAquaticMod] Compact feature rule " + ruleId +
+                    " templates=" + valid.Count + " times=" + times);
+            }
 
             ProcGen.World.TemplateSpawnRules rule = new ProcGen.World.TemplateSpawnRules();
             SetProp(rule, "ruleId", ruleId);
@@ -238,25 +305,31 @@ namespace SoloAquaticMod
             SetProp(rule, "times", times);
             SetProp(rule, "priority", 5f);
             SetProp(rule, "allowDuplicates", true);
-            SetProp(rule, "allowNearStart", false);
-            SetProp(rule, "useRelaxedFiltering", false);
+            SetProp(rule, "allowNearStart", compact);
+            SetProp(rule, "useRelaxedFiltering", compact);
+            SetProp(rule, "allowExtremeTemperatureOverlap", compact);
 
             List<ProcGen.World.AllowedCellsFilter> filters = new List<ProcGen.World.AllowedCellsFilter>();
             // Anywhere at least 2 nodes away from the start location.
             filters.Add(MakeFilter(
                 ProcGen.World.AllowedCellsFilter.Command.Replace,
                 ProcGen.World.AllowedCellsFilter.TagCommand.DistanceFromTag,
-                "AtStart", 2, 999, null));
+                "AtStart", compact ? 0 : 2, 999, null));
             // Never inside space.
             filters.Add(MakeFilter(
                 ProcGen.World.AllowedCellsFilter.Command.ExceptWith,
                 ProcGen.World.AllowedCellsFilter.TagCommand.Default,
                 null, 0, 0, new List<SubWorld.ZoneType> { SubWorld.ZoneType.Space }));
-            // Keep the same restriction as the vanilla geyser rule.
-            filters.Add(MakeFilter(
-                ProcGen.World.AllowedCellsFilter.Command.ExceptWith,
-                ProcGen.World.AllowedCellsFilter.TagCommand.AtTag,
-                "NoGlobalFeatureSpawning", 0, 0, null));
+            // Keep the vanilla restriction on full-sized worlds. On a tiny map
+            // the tag can cover nearly every buildable cell, so omit it and let
+            // the player's explicit selection place.
+            if (!compact)
+            {
+                filters.Add(MakeFilter(
+                    ProcGen.World.AllowedCellsFilter.Command.ExceptWith,
+                    ProcGen.World.AllowedCellsFilter.TagCommand.AtTag,
+                    "NoGlobalFeatureSpawning", 0, 0, null));
+            }
 
             SetProp(rule, "allowedCellsFilter", filters);
             rules.Add(rule);
