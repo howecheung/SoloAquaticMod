@@ -158,7 +158,7 @@ namespace SoloAquaticMod
             {
                 if (counts.ContainsKey(candidate.Id)) kindCount++;
             }
-            return kindCount > 0 ? pickerTitle + " [" + kindCount + "种]" : pickerTitle;
+            return kindCount > 0 ? kindCount.ToString() : "0";
         }
 
         private void RefreshButtonText()
@@ -276,7 +276,9 @@ namespace SoloAquaticMod
             if (columns < 1) columns = 1;
             int rows = (candidates.Length + columns - 1) / columns;
             if (rows < 1) rows = 1;
-            float width = columns > 3 ? 1180f : (columns > 2 ? 920f : 760f);
+            float width = countMode
+                ? (columns > 3 ? 1240f : (columns > 2 ? 1000f : 760f))
+                : (columns > 3 ? 1180f : (columns > 2 ? 920f : 760f));
             float height = Mathf.Clamp(150f + rows * 56f, 340f, 780f);
             dialog = new PDialog("SoloCandidatePicker")
             {
@@ -329,9 +331,9 @@ namespace SoloAquaticMod
                 grid.AddColumn(new GridColumnSpec(0f, 1f));
                 if (countMode)
                 {
-                    grid.AddColumn(new GridColumnSpec(26f, 0f));
-                    grid.AddColumn(new GridColumnSpec(34f, 0f));
-                    grid.AddColumn(new GridColumnSpec(26f, 0f));
+                    grid.AddColumn(new GridColumnSpec(38f, 0f));
+                    grid.AddColumn(new GridColumnSpec(42f, 0f));
+                    grid.AddColumn(new GridColumnSpec(38f, 0f));
                 }
             }
             for (int r = 0; r < rows; r++)
