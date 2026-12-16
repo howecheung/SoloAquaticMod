@@ -1,0 +1,396 @@
+name: STRINGS.WORLDS.SOLO_AQUATIC_WORLD.NAME
+description: STRINGS.WORLDS.SOLO_AQUATIC_WORLD.DESCRIPTION
+nameTables: [ AQUATIC ]
+asteroidIcon: aquatic_asteroid_so_kanim
+worldTags: [ Aquatic ]
+dlcIdFrom: DLC5_ID
+requiredDlcIds: [EXPANSION1_ID, DLC5_ID]
+
+worldTraitScale: 0.44 # Adjust with worldSize. Traits are tuned to base game world sizes.
+worldsize:
+  X: 160
+  Y: 274
+layoutMethod: PowerTree
+
+worldTraitRules:
+  - min: 2
+    max: 4
+    forbiddenTags:
+      - Surface
+      - Oil
+      - Core
+      - NonStartWorld
+    forbiddenTraits:
+      - traits/MisalignedStart
+      - traits/GeoDormant
+      - traits/MagmaVents
+      - expansion1::traits/Volcanoes
+
+fixedTraits:
+  - sunlightLow
+  - cosmicRadiationVeryLow
+
+seasons:
+  - SpacedOutStyleStartMeteorShowers # unused
+
+defaultsOverrides:
+  data:
+    OverworldDensityMin: 18
+    OverworldDensityMax: 18
+    OverworldSampleBehaviour: PoissonDisk
+    POIPadding: 1
+
+# List all the subworld files to load
+subworldFiles:    
+  #-[DLC5]---------------------------------------------
+  - name: dlc5::subworlds/beach/BeachStart
+    overridePower: 2
+  - name: dlc5::subworlds/beach/BeachMiniAlgae
+    overridePower: 1
+    minCount: 1
+    maxCount: 1
+  - name: dlc5::subworlds/beach/BeachMiniWater
+    overridePower: 1
+    minCount: 1
+    maxCount: 1
+  - name: dlc5::subworlds/beach/BeachMiniMetal
+    overridePower: 1
+    minCount: 1
+    maxCount: 1
+  - name: dlc5::subworlds/reef/ReefBasic
+    minCount: 5
+  - name: dlc5::subworlds/kelpforest/KelpForestBasic
+    minCount: 5
+  - name: dlc5::subworlds/abyss/AbyssBasic
+    minCount: 6
+  #-[Base Game]----------------------------------------
+  - name: subworlds/ocean/OceanDeepSlush
+    minCount: 3
+  - name: subworlds/rust/Rust
+    minCount: 3
+  - name: subworlds/forest/Forest
+    minCount: 3
+  #-[Standard]-----------------------------------------
+  - name: expansion1::subworlds/space/SpaceWithNoBorder
+  - name: dlc5::subworlds/space/SpaceWithBeachBorder
+  #-[Spaced Out]---------------------------------------
+  - name: expansion1::subworlds/radioactive/med_Radioactive
+    minCount: 2
+  - name: expansion1::subworlds/radioactive/med_UraniumFields
+
+  # [SoloAquaticMod] 可选地形候选子世界（默认不参与生成，由模组选项启用）
+  - name: subworlds/frozen/Frozen
+    minCount: 0
+    weight: 1
+  - name: expansion1::subworlds/swamp/Swamp
+    minCount: 0
+    weight: 1
+  - name: expansion1::subworlds/metallic/Metallic
+    minCount: 0
+    weight: 1
+  - name: subworlds/sandstone/Desert
+    minCount: 0
+    weight: 1
+  # [SoloAquaticMod] 可选地形候选子世界（默认不参与生成，由模组选项启用）
+  - name: subworlds/ocean/Ocean
+    minCount: 0
+    weight: 1
+  - name: subworlds/jungle/Jungle
+    minCount: 0
+    weight: 1
+  - name: subworlds/oil/OilField
+    minCount: 0
+    weight: 1
+  - name: expansion1::subworlds/radioactive/Radioactive
+    minCount: 0
+    weight: 1
+  - name: expansion1::subworlds/wasteland/WastelandBeetle
+    minCount: 0
+    weight: 1
+  - name: expansion1::subworlds/magma/VolcanoBiome
+    minCount: 0
+    weight: 1
+  - name: expansion1::subworlds/moo/MooCaverns
+    minCount: 0
+    weight: 1
+  - name: expansion1::subworlds/niobium/NiobiumPatch
+    minCount: 0
+    weight: 1
+  - name: dlc2::subworlds/icecaves/IceCavesBasic
+    minCount: 0
+    weight: 1
+  - name: dlc2::subworlds/carrotquarry/CarrotQuarryBasic
+    minCount: 0
+    weight: 1
+  - name: dlc2::subworlds/sugarwoods/SugarWoodsBasic
+    minCount: 0
+    weight: 1
+  - name: dlc4::subworlds/garden/GardenBasic
+    minCount: 0
+    weight: 1
+  - name: dlc4::subworlds/wetlands/WetlandsBasic
+    minCount: 0
+    weight: 1
+  - name: dlc4::subworlds/raptor/RaptorBasic
+    minCount: 0
+    weight: 1
+startSubworldName: dlc5::subworlds/beach/BeachStart
+startingBaseTemplate: dlc5::bases/beachBaseVista
+startingBasePositionHorizontal:
+  min: 0.5
+  max: 0.5
+startingBasePositionVertical:
+  min: 0.5
+  max: 0.5
+
+# Specify where subworlds can spawn. These rules are processed in order and their effects are cumulative.
+unknownCellsAllowedSubworlds:
+  - tagcommand: Default
+    command: Replace
+    subworldNames:
+      - dlc5::subworlds/reef/ReefBasic
+      - subworlds/ocean/OceanDeepSlush
+      - subworlds/rust/Rust
+      - subworlds/forest/Forest
+  - tagcommand: DistanceFromTag
+    tag: AtStart
+    minDistance: 1
+    maxDistance: 1
+    command: Replace
+    subworldNames:
+      - dlc5::subworlds/beach/BeachMiniAlgae
+      - dlc5::subworlds/beach/BeachMiniWater
+      - dlc5::subworlds/beach/BeachMiniMetal
+      - dlc5::subworlds/reef/ReefBasic
+  # Ring-1
+  - tagcommand: DistanceFromTag
+    tag: AtStart
+    minDistance: 2
+    maxDistance: 2
+    command: Replace
+    subworldNames:
+      - dlc5::subworlds/reef/ReefBasic
+      - dlc5::subworlds/kelpforest/KelpForestBasic
+  # Ring-2
+  - tagcommand: DistanceFromTag
+    tag: AtStart
+    minDistance: 3
+    maxDistance: 4
+    command: Replace
+    subworldNames:
+      - dlc5::subworlds/kelpforest/KelpForestBasic
+      - subworlds/ocean/OceanDeepSlush
+      - subworlds/rust/Rust
+      - subworlds/forest/Forest
+  # Above Core
+  - tagcommand: DistanceFromTag
+    tag: AtDepths
+    minDistance: 0
+    maxDistance: 1
+    command: Replace
+    subworldNames:
+      - expansion1::subworlds/radioactive/med_UraniumFields
+      - expansion1::subworlds/radioactive/med_Radioactive
+      - dlc5::subworlds/abyss/AbyssBasic
+  # Space
+  - tagcommand: DistanceFromTag
+    tag: AtSurface
+    command: Replace
+    minDistance: 0
+    maxDistance: 1
+    subworldNames:
+      - expansion1::subworlds/space/SpaceWithNoBorder
+  # Surface
+  - tagcommand: DistanceFromTag
+    tag: AtSurface
+    minDistance: 1
+    maxDistance: 1
+    command: Replace
+    subworldNames:
+      - dlc5::subworlds/space/SpaceWithBeachBorder
+
+
+  # [SoloAquaticMod] 占位规则：让可选地形子世界被加载与校验，该 tag 不存在所以不会实际生效
+  - tagcommand: AtTag
+    tag: SoloOptionalBiomePlaceholder
+    command: Replace
+    subworldNames:
+      - subworlds/frozen/Frozen
+      - subworlds/forest/Forest
+      - expansion1::subworlds/swamp/Swamp
+      - expansion1::subworlds/metallic/Metallic
+      - subworlds/sandstone/Desert
+      - subworlds/ocean/Ocean
+      - subworlds/jungle/Jungle
+      - subworlds/oil/OilField
+      - expansion1::subworlds/radioactive/Radioactive
+      - expansion1::subworlds/wasteland/WastelandBeetle
+      - expansion1::subworlds/magma/VolcanoBiome
+      - expansion1::subworlds/moo/MooCaverns
+      - expansion1::subworlds/niobium/NiobiumPatch
+      - dlc2::subworlds/icecaves/IceCavesBasic
+      - dlc2::subworlds/carrotquarry/CarrotQuarryBasic
+      - dlc2::subworlds/sugarwoods/SugarWoodsBasic
+      - dlc4::subworlds/garden/GardenBasic
+      - dlc4::subworlds/wetlands/WetlandsBasic
+      - dlc4::subworlds/raptor/RaptorBasic
+      - dlc5::subworlds/kelpforest/KelpForestBasic
+      - dlc5::subworlds/reef/ReefBasic
+      - dlc5::subworlds/abyss/AbyssBasic
+
+worldTemplateRules:
+  # Beach
+  - names:
+    - dlc5::poi/beach/aquatic_research_unlock
+    listRule: GuaranteeOne
+    priority: 200
+    allowNearStart: true
+    allowedCellsFilter:
+      - command: Replace
+        subworldNames:
+          - dlc5::subworlds/beach/BeachStart
+  - names:
+    - dlc5::poi/beach/beach_gear
+    listRule: GuaranteeOne
+    priority: 200
+    allowNearStart: true
+    allowedCellsFilter:
+      - command: Replace
+        subworldNames:
+          - dlc5::subworlds/beach/BeachStart
+  - names:
+    - dlc5::poi/beach/simplepalm1
+    - dlc5::poi/beach/simplepalm2
+    - dlc5::poi/beach/simplepalm3
+    - dlc5::poi/beach/simplepalm4
+    - dlc5::poi/beach/simplepalm5
+    - dlc5::poi/beach/tiny_palm
+    listRule: GuaranteeOne
+    priority: 100
+    allowNearStart: true
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [Beach]
+  # Reef
+  - names:
+    - dlc5::poi/reef/smallReefGeyser
+    listRule: TryOne
+    times: 10
+    allowDuplicates: true
+    priority: 100
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [Reef]
+  - names:
+    - dlc5::poi/reef/tidalspring_med1
+    - dlc5::poi/reef/tidalspring_med2
+    - dlc5::poi/reef/tidalspring_big1
+    listRule: GuaranteeAll
+    priority: 100
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [Reef]
+  - names:
+    - dlc5::poi/reef/clam_small
+    - dlc5::poi/reef/clam_large
+    listRule: GuaranteeOne
+    priority: 100
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [Reef]
+  - names:
+    - dlc5::poi/imperative/minnowPOI_A
+    listRule: GuaranteeOne
+    priority: 500
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [Reef]
+  # Kelp Forest
+  - names:
+    - dlc5::poi/imperative/minnowPOI_B
+    listRule: GuaranteeOne
+    priority: 500
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [KelpForest]
+  # Abyss
+  - names:
+      - dlc5::poi/abyss/abyss_geyser
+      - dlc5::poi/abyss/abyss_snail_pond
+    listRule: GuaranteeOne
+    times: 3
+    allowDuplicates: true
+    priority: 100 
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [Abyss]
+  - names:
+      - dlc5::poi/abyss/murky_vent_small
+    listRule: GuaranteeOne
+    priority: 100 
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [Abyss]
+  - names:
+    - dlc5::poi/imperative/minnowPOI_C_small
+    listRule: GuaranteeOne
+    priority: 500
+    allowNearStart: true
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [Abyss]
+  # Ocean
+  - names:
+    - poi/poi_ocean_geyser_saltwater
+    listRule: GuaranteeOne
+    priority: 100 
+    allowedCellsFilter:
+      - command: Replace
+        zoneTypes: [Ocean]
+      - command: ExceptWith
+        tagcommand: AtTag
+        tag: NoGlobalFeatureSpawning
+  # Gravitas
+  - names:
+      - expansion1::poi/genericGravitas/poi_office
+    listRule: GuaranteeAll
+    priority: 100
+    allowedCellsFilter:
+      - command: Replace
+        tagcommand: DistanceFromTag
+        tag: AtStart
+        minDistance: 2
+        maxDistance: 99
+      - command: ExceptWith
+        tagcommand: AtTag
+        tag: NoGlobalFeatureSpawning
+      - command: ExceptWith
+        tagcommand: DistanceFromTag
+        tag: AtDepths
+        minDistance: 0
+        maxDistance: 2
+  # Curated Geysers
+  - names: 
+    - geysers/steam
+    - geysers/chlorine_gas
+    - geysers/hot_po2
+    - geysers/methane
+    - geysers/filthy_water
+    - geysers/liquid_co2
+    - geysers/hot_hydrogen
+    - geysers/big_volcano
+    listRule: TryOne
+    times: 3
+    allowDuplicates: true
+    priority: 10
+    allowedCellsFilter:
+      - command: Replace
+        tagcommand: DistanceFromTag
+        tag: AtStart
+        minDistance: 2
+        maxDistance: 10
+      - command: ExceptWith
+        zoneTypes: [ Space ]
+      - command: ExceptWith
+        tagcommand: AtTag
+        tag: NoGlobalFeatureSpawning

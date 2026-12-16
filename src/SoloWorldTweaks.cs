@@ -1,0 +1,401 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Klei;
+using ProcGen;
+using UnityEngine;
+
+namespace SoloAquaticMod
+{
+    /// <summary>
+    /// Applies the player's mod options to the cloned world definition right
+    /// before world generation starts.
+    /// </summary>
+    internal static class SoloWorldTweaks
+    {
+        public const string SoloWorldKey = "worlds/SoloAquaticWorld";
+        public const string SoloWorldNameKey = "STRINGS.WORLDS.SOLO_AQUATIC_WORLD.NAME";
+        public static string ActiveSwappedWorldKey;
+
+        private const BindingFlags Flags =
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        public static bool IsSoloWorld(ProcGen.World world)
+        {
+            if (world == null) return false;
+            if (!string.IsNullOrEmpty(world.filePath) &&
+                world.filePath.EndsWith("SoloAquaticWorld", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            if (string.Equals(world.name, SoloWorldNameKey, StringComparison.Ordinal)) return true;
+            if (!string.IsNullOrEmpty(ActiveSwappedWorldKey) &&
+                string.Equals(world.filePath, ActiveSwappedWorldKey, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            // When a different base start world is selected, the world object comes
+            // from vanilla. In that case the active cluster layout identifies our run.
+            try
+            {
+                if (CustomGameSettings.Instance != null)
+                {
+                    Klei.CustomSettings.SettingLevel level = CustomGameSettings.Instance.GetCurrentQualitySetting(
+                        Klei.CustomSettings.CustomGameSettingConfigs.ClusterLayout.id);
+                    if (level != null && level.id == "clusters/SoloAquaticCluster") return true;
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return false;
+        }
+
+        public static void Apply(MutatedWorldData data, SoloPlanetOptions options)
+        {
+            if (data == null || data.world == null || options == null) return;
+            try
+            {
+                ProcGen.World world = data.world;
+                RemoveCrossPlanetRules(world);
+                ApplyMapSize(world, options);
+                ApplyExtraFeatures(world, options);
+                ApplyExtraTerrain(data, world, options);
+                ApplyExtraMobs(data, world, options);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[SoloAquaticMod] Failed to apply world tweaks: " + e);
+            }
+        }
+
+        private static void RemoveCrossPlanetRules(ProcGen.World world)
+        {
+            if (world.worldTemplateRules == null) return;
+            world.worldTemplateRules.RemoveAll(delegate(ProcGen.World.TemplateSpawnRules rule)
+            {
+                if (rule == null || rule.names == null) return false;
+                foreach (string name in rule.names)
+                {
+                    if (string.IsNullOrEmpty(name)) continue;
+                    if (name.IndexOf("/warp/", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        name.IndexOf("poi/warp", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            });
+        }
+
+        private static void ApplyMapSize(ProcGen.World world, SoloPlanetOptions options)
+        {
+            if (!options.UseCustomMapSize) return;
+            Vector2I size = new Vector2I(
+                Mathf.Clamp(options.CustomWidth, 128, 384),
+                Mathf.Clamp(options.CustomHeight, 192, 448));
+            if (world.worldsize.x != size.x || world.worldsize.y != size.y)
+            {
+                SetProp(world, "worldsize", size);
+            }
+        }
+
+        private static void ApplyExtraFeatures(ProcGen.World world, SoloPlanetOptions options)
+        {
+            if (world.worldTemplateRules == null)
+            {
+                SetProp(world, "worldTemplateRules", new List<ProcGen.World.TemplateSpawnRules>());
+            }
+            List<ProcGen.World.TemplateSpawnRules> rules = world.worldTemplateRules;
+            if (options.FeatureCounts == null) return;
+
+            foreach (KeyValuePair<string, int> pair in options.FeatureCounts)
+            {
+                string name = pair.Key;
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                int count = Mathf.Clamp(pair.Value, 1, 20);
+                string ruleId = "SoloPick_" + SanitizeId(name);
+                if (name.StartsWith("dlc2::poi/geothermal/", StringComparison.Ordinal))
+                {
+                    // Each facility set is one controller plus three vents. Keep the
+                    // huge controller POI to a sane maximum on small maps.
+                    AddGeothermalFacility(rules, Math.Min(count, 3), ruleId);
+                    continue;
+                }
+                AddTryRule(rules, new[] { name }, count, ruleId);
+            }
+        }
+
+        private static void AddGeothermalFacility(
+            List<ProcGen.World.TemplateSpawnRules> rules,
+            int sets,
+            string ruleId)
+        {
+            // A geothermal vent only receives material from a controller. Spawn one
+            // controller and three vents so the DLC2 facility is usable after repair.
+            for (int set = 0; set < sets; set++)
+            {
+                AddTryRule(rules,
+                    new[] { "dlc2::poi/geothermal/geothermal_controller" },
+                    1, ruleId + "_controller" + set);
+                for (int i = 1; i <= 3; i++)
+                {
+                    AddTryRule(rules,
+                        new[] { "dlc2::poi/geothermal/geothermal_vent_" + i },
+                        1, ruleId + "_vent" + set + "_" + i);
+                }
+            }
+        }
+
+        private static string SanitizeId(string name)
+        {
+            return new string(name.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
+        }
+
+        private static bool SafeTemplateExists(string name)
+        {
+            try
+            {
+                return TemplateCache.TemplateExists(name);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void AddTryRule(
+            List<ProcGen.World.TemplateSpawnRules> rules,
+            IEnumerable<string> names,
+            int times,
+            string ruleId)
+        {
+            if (rules == null || times <= 0) return;
+            List<string> valid = names
+                .Where(n => !string.IsNullOrWhiteSpace(n))
+                .Distinct()
+                .Where(SafeTemplateExists)
+                .ToList();
+            if (valid.Count == 0)
+            {
+                Debug.LogWarning("[SoloAquaticMod] No valid templates for rule " + ruleId);
+                return;
+            }
+
+            ProcGen.World.TemplateSpawnRules rule = new ProcGen.World.TemplateSpawnRules();
+            SetProp(rule, "ruleId", ruleId);
+            SetProp(rule, "names", valid);
+            SetProp(rule, "listRule", ProcGen.World.TemplateSpawnRules.ListRule.TryOne);
+            SetProp(rule, "times", times);
+            SetProp(rule, "priority", 5f);
+            SetProp(rule, "allowDuplicates", true);
+            SetProp(rule, "allowNearStart", false);
+            SetProp(rule, "useRelaxedFiltering", false);
+
+            List<ProcGen.World.AllowedCellsFilter> filters = new List<ProcGen.World.AllowedCellsFilter>();
+            // Anywhere at least 2 nodes away from the start location.
+            filters.Add(MakeFilter(
+                ProcGen.World.AllowedCellsFilter.Command.Replace,
+                ProcGen.World.AllowedCellsFilter.TagCommand.DistanceFromTag,
+                "AtStart", 2, 999, null));
+            // Never inside space.
+            filters.Add(MakeFilter(
+                ProcGen.World.AllowedCellsFilter.Command.ExceptWith,
+                ProcGen.World.AllowedCellsFilter.TagCommand.Default,
+                null, 0, 0, new List<SubWorld.ZoneType> { SubWorld.ZoneType.Space }));
+            // Keep the same restriction as the vanilla geyser rule.
+            filters.Add(MakeFilter(
+                ProcGen.World.AllowedCellsFilter.Command.ExceptWith,
+                ProcGen.World.AllowedCellsFilter.TagCommand.AtTag,
+                "NoGlobalFeatureSpawning", 0, 0, null));
+
+            SetProp(rule, "allowedCellsFilter", filters);
+            rules.Add(rule);
+        }
+
+        private static ProcGen.World.AllowedCellsFilter MakeFilter(
+            ProcGen.World.AllowedCellsFilter.Command command,
+            ProcGen.World.AllowedCellsFilter.TagCommand tagCommand,
+            string tag,
+            int minDistance,
+            int maxDistance,
+            List<SubWorld.ZoneType> zoneTypes)
+        {
+            ProcGen.World.AllowedCellsFilter filter = new ProcGen.World.AllowedCellsFilter();
+            SetProp(filter, "command", command);
+            SetProp(filter, "tagcommand", tagCommand);
+            if (tag != null) SetProp(filter, "tag", tag);
+            SetProp(filter, "minDistance", minDistance);
+            SetProp(filter, "maxDistance", maxDistance);
+            if (zoneTypes != null) SetProp(filter, "zoneTypes", zoneTypes);
+            return filter;
+        }
+
+        private static void ApplyExtraTerrain(MutatedWorldData data, ProcGen.World world, SoloPlanetOptions options)
+        {
+            List<string> selected = new List<string>();
+            if (options.SelectedBiomes != null)
+            {
+                foreach (string name in options.SelectedBiomes.Distinct())
+                {
+                    if (!string.IsNullOrWhiteSpace(name) && !selected.Contains(name)) selected.Add(name);
+                }
+            }
+            if (selected.Count == 0) return;
+
+            if (data.subworlds == null) return;
+            foreach (string name in selected)
+            {
+                if (!data.subworlds.ContainsKey(name))
+                {
+                    Debug.LogWarning("[SoloAquaticMod] Optional subworld not loaded: " + name);
+                    continue;
+                }
+
+                WeightedSubworldName entry = world.subworldFiles.FirstOrDefault(x => x != null && x.name == name);
+                if (entry == null)
+                {
+                    entry = new WeightedSubworldName(name, 2f);
+                    world.subworldFiles.Add(entry);
+                    entry.minCount = 0;
+                    entry.maxCount = int.MaxValue;
+                }
+                else
+                {
+                    // Never lower an existing native minCount (e.g. Forest on the
+                    // Aquatic start world). Only raise the selection weight.
+                    entry.weight = Mathf.Max(entry.weight, 2f);
+                    entry.maxCount = Mathf.Max(entry.maxCount, 1);
+                }
+
+                foreach (ProcGen.World.AllowedCellsFilter rule in world.unknownCellsAllowedSubworlds)
+                {
+                    if (rule == null || rule.subworldNames == null || rule.subworldNames.Count == 0) continue;
+                    if (rule.command != ProcGen.World.AllowedCellsFilter.Command.Replace) continue;
+
+                    bool target = false;
+                    if (rule.tagcommand == ProcGen.World.AllowedCellsFilter.TagCommand.Default)
+                    {
+                        target = true;
+                    }
+                    else if (rule.tagcommand == ProcGen.World.AllowedCellsFilter.TagCommand.DistanceFromTag)
+                    {
+                        if (rule.tag == "AtStart" && rule.minDistance >= 2) target = true;
+                        else if (rule.tag == "AtDepths") target = true;
+                        // Some vanilla start worlds (Terra/Forest/Swamp) use
+                        // "AtSurface >= 3" as their main interior rule instead
+                        // of a Default rule. Do not add land biomes to the
+                        // thin surface/space bands (distances 0..2).
+                        else if (rule.tag == "AtSurface" && rule.minDistance >= 3 && rule.maxDistance >= 10) target = true;
+                    }
+                    if (target && !rule.subworldNames.Contains(name))
+                    {
+                        rule.subworldNames.Add(name);
+                    }
+                }
+            }
+        }
+
+        private static void ApplyExtraMobs(MutatedWorldData data, ProcGen.World world, SoloPlanetOptions options)
+        {
+            Dictionary<string, int> mobCounts = new Dictionary<string, int>();
+            AddMobCounts(mobCounts, options.PlantCounts, 10);
+            AddMobCounts(mobCounts, options.CritterCounts, 10);
+            if (mobCounts.Count == 0 || data.mobs == null || data.subworlds == null) return;
+
+            float globalScale = Mathf.Clamp(options.ExtraMobDensityPercent, 10, 200) / 100f;
+            HashSet<string> usedSubworlds = new HashSet<string>(
+                world.subworldFiles.Where(x => x != null).Select(x => x.name));
+
+            // Subworlds that actually take part in this world (not space, not the start cave).
+            List<SubWorld> targetSubworlds = new List<SubWorld>();
+            foreach (KeyValuePair<string, SubWorld> kv in data.subworlds)
+            {
+                if (kv.Value == null || kv.Value.biomes == null || kv.Value.biomes.Count == 0) continue;
+                if (!usedSubworlds.Contains(kv.Key)) continue;
+                if (string.Equals(kv.Key, world.startSubworldName, StringComparison.Ordinal)) continue;
+                if (kv.Value.zoneType == SubWorld.ZoneType.Space) continue;
+                targetSubworlds.Add(kv.Value);
+            }
+            if (targetSubworlds.Count == 0) return;
+
+            foreach (KeyValuePair<string, int> pair in mobCounts)
+            {
+                string key = pair.Key;
+                if (!data.mobs.HasMob(key)) continue;
+                Mob source = data.mobs.GetMob(key);
+                if (source == null) continue;
+
+                int copies = Mathf.Clamp(pair.Value, 1, 10);
+                float scale = globalScale * copies;
+                string alias = "SoloPlanet_" + key;
+                if (!data.mobs.HasMob(alias))
+                {
+                    data.mobs.MobLookupTable[alias] = CloneMobScaled(source, key, scale);
+                }
+
+                foreach (SubWorld subworld in targetSubworlds)
+                {
+                    foreach (WeightedBiome biome in subworld.biomes)
+                    {
+                        if (biome.tags == null) continue;
+                        if (!biome.tags.Contains(alias)) biome.tags.Add(alias);
+                    }
+                }
+            }
+        }
+
+        private static void AddMobCounts(
+            Dictionary<string, int> target,
+            Dictionary<string, int> source,
+            int maxCount)
+        {
+            if (source == null) return;
+            foreach (KeyValuePair<string, int> pair in source)
+            {
+                if (string.IsNullOrWhiteSpace(pair.Key)) continue;
+                int value = Mathf.Clamp(pair.Value, 1, maxCount);
+                int current;
+                if (!target.TryGetValue(pair.Key, out current) || value > current)
+                {
+                    target[pair.Key] = value;
+                }
+            }
+        }
+
+        private static Mob CloneMobScaled(Mob source, string sourceKey, float scale)
+        {
+            Mob mob = new Mob(source.location);
+            SetProp(mob, "prefabName", string.IsNullOrEmpty(source.prefabName) ? sourceKey : source.prefabName);
+            SetProp(mob, "selectMethod", source.selectMethod);
+            SetProp(mob, "density", new MinMax(source.density.min * scale, source.density.max * scale));
+            SetProp(mob, "width", source.width);
+            SetProp(mob, "height", source.height);
+            SetProp(mob, "paddingX", source.paddingX);
+            SetProp(mob, "sampleBehaviour", source.sampleBehaviour);
+            SetProp(mob, "doAvoidPoints", source.doAvoidPoints);
+            SetProp(mob, "dontRelaxChildren", source.dontRelaxChildren);
+            SetProp(mob, "avoidRadius", source.avoidRadius);
+            return mob;
+        }
+
+        private static void SetProp(object obj, string name, object value)
+        {
+            if (obj == null) throw new ArgumentNullException("obj");
+            PropertyInfo prop = null;
+            Type type = obj.GetType();
+            while (type != null && prop == null)
+            {
+                prop = type.GetProperty(name, Flags | BindingFlags.DeclaredOnly);
+                type = type.BaseType;
+            }
+            if (prop == null)
+            {
+                throw new MissingMemberException(obj.GetType().FullName, name);
+            }
+            prop.SetValue(obj, value, null);
+        }
+    }
+}

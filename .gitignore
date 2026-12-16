@@ -1,0 +1,19 @@
+# Build output / intermediates
+bin/
+obj/
+*.pdb
+*.mdb
+
+# IDE
+.vs/
+*.user
+*.suo
+
+# Local/user-specific files (never publish a player's config)
+mods.json.backup
+mod/config.json
+dist/SoloAquaticMod/config.json
+
+# OS
+Thumbs.db
+.DS_Store
