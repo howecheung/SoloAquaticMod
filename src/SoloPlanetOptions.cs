@@ -21,7 +21,7 @@ namespace SoloAquaticMod
         [JsonProperty]
         public List<string> SelectedStartPlanet { get; set; }
 
-        [Option("自定义地图大小", "关闭时使用星球原生大小（约 160×274）；开启时使用推荐默认 192×320。小于 160×240 会自动精简原生生态/泉。", CatWorld)]
+        [Option("自定义地图大小", "关闭时使用星球原生大小（约 160×274）；开启时使用推荐默认 192×320。小于 160×274 会自动精简原生生态/泉（包括 160×240）。", CatWorld)]
         [JsonProperty]
         public bool UseCustomMapSize { get; set; }
 
@@ -30,7 +30,7 @@ namespace SoloAquaticMod
         [JsonProperty]
         public int CustomWidth { get; set; }
 
-        [Option("地图高度", "96~448 格；低于 160×240 时自动进入精简生成模式。", CatWorld)]
+        [Option("地图高度", "96~448 格；低于 160×274 时自动进入精简生成模式（160×240 也会精简）。", CatWorld)]
         [Limit(96, 448)]
         [JsonProperty]
         public int CustomHeight { get; set; }

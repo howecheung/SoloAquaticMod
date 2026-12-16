@@ -111,7 +111,9 @@ namespace SoloAquaticMod
         /// </summary>
         private static bool IsCompactWorld(Vector2I size)
         {
-            return size.x < 160 || size.y < 240;
+            // 160x274 is the native Aquatic height. Anything shorter (including
+            // 160x240) cannot fit all native minCount/POI rules; use compact.
+            return size.x < 160 || size.y < 274;
         }
 
         private static void ApplyCompactWorldRules(ProcGen.World world)

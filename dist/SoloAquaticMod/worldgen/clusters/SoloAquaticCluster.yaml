@@ -4,7 +4,7 @@ dlcIdFrom: DLC5_ID
 requiredDlcIds: [EXPANSION1_ID, DLC5_ID]
 coordinatePrefix: SOLO-C
 menuOrder: -1
-clusterCategory: SpacedOutStyle
+clusterCategory: Special
 difficulty: 3
 disableStoryTraits: true
 
