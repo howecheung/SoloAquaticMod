@@ -21,17 +21,17 @@ namespace SoloAquaticMod
         [JsonProperty]
         public List<string> SelectedStartPlanet { get; set; }
 
-        [Option("自定义地图大小", "关闭时使用星球原生大小（约 160×274）；开启时使用推荐默认 192×320。小于 160×274 会自动精简原生生态/泉（包括 160×240）。", CatWorld)]
+        [Option("自定义地图大小", "关闭时使用星球原生大小（约 160×274）；开启时默认也是 160×274。小于 160×274 会自动精简原生生态/泉（包括 160×240）。", CatWorld)]
         [JsonProperty]
         public bool UseCustomMapSize { get; set; }
 
-        [Option("地图宽度", "96~384 格；96×96 / 128×128 会自动精简原生生态与泉；64×64 因起始基地放不下已不支持。", CatWorld)]
-        [Limit(96, 384)]
+        [Option("地图宽度", "128~384 格；128×128 会自动精简原生生态与泉；默认 160。", CatWorld)]
+        [Limit(128, 384)]
         [JsonProperty]
         public int CustomWidth { get; set; }
 
-        [Option("地图高度", "96~448 格；低于 160×274 时自动进入精简生成模式；最小稳定尺寸 96×96。", CatWorld)]
-        [Limit(96, 448)]
+        [Option("地图高度", "128~448 格；低于 160×274 时自动进入精简生成模式；默认 274。", CatWorld)]
+        [Limit(128, 448)]
         [JsonProperty]
         public int CustomHeight { get; set; }
 
@@ -70,8 +70,8 @@ namespace SoloAquaticMod
         public SoloPlanetOptions()
         {
             UseCustomMapSize = true;
-            CustomWidth = 192;
-            CustomHeight = 320;
+            CustomWidth = 160;
+            CustomHeight = 274;
             ExtraMobDensityPercent = 35;
             SelectedStartPlanet = new List<string> { "aquatic" };
             FeatureCounts = new Dictionary<string, int>();
@@ -110,9 +110,9 @@ namespace SoloAquaticMod
 
         private static void Normalize(SoloPlanetOptions o)
         {
-            if (o.CustomWidth < 96) o.CustomWidth = 96;
+            if (o.CustomWidth < 128) o.CustomWidth = 128;
             if (o.CustomWidth > 384) o.CustomWidth = 384;
-            if (o.CustomHeight < 96) o.CustomHeight = 96;
+            if (o.CustomHeight < 128) o.CustomHeight = 128;
             if (o.CustomHeight > 448) o.CustomHeight = 448;
             if (o.ExtraMobDensityPercent < 10) o.ExtraMobDensityPercent = 10;
             if (o.ExtraMobDensityPercent > 200) o.ExtraMobDensityPercent = 200;

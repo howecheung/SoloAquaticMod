@@ -99,8 +99,8 @@ namespace SoloAquaticMod
         {
             if (!options.UseCustomMapSize) return;
             Vector2I size = new Vector2I(
-                Mathf.Clamp(options.CustomWidth, 96, 384),
-                Mathf.Clamp(options.CustomHeight, 96, 448));
+                Mathf.Clamp(options.CustomWidth, 128, 384),
+                Mathf.Clamp(options.CustomHeight, 128, 448));
             if (world.worldsize.x != size.x || world.worldsize.y != size.y)
             {
                 SetProp(world, "worldsize", size);
