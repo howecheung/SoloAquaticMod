@@ -21,17 +21,17 @@ namespace SoloAquaticMod
         [JsonProperty]
         public List<string> SelectedStartPlanet { get; set; }
 
-        [Option("自定义地图大小", "关闭时使用星球原本大小；开启后使用下面的宽度/高度。地图越小，额外生态和泉越难放下。", CatWorld)]
+        [Option("自定义地图大小", "关闭时使用星球原生大小（约 160×274）；开启时使用下面的推荐默认 192×320。", CatWorld)]
         [JsonProperty]
         public bool UseCustomMapSize { get; set; }
 
-        [Option("地图宽度", "128~384 格，只在开启自定义地图大小后生效；不建议小于原版大小。", CatWorld)]
-        [Limit(128, 384)]
+        [Option("地图宽度", "160~384 格；160 是单星球放主基地+工业/农牧等模块的安全下限。", CatWorld)]
+        [Limit(160, 384)]
         [JsonProperty]
         public int CustomWidth { get; set; }
 
-        [Option("地图高度", "192~448 格，只在开启自定义地图大小后生效；不建议小于原版大小。", CatWorld)]
-        [Limit(192, 448)]
+        [Option("地图高度", "240~448 格；240 是安全下限，320 是推荐默认。", CatWorld)]
+        [Limit(240, 448)]
         [JsonProperty]
         public int CustomHeight { get; set; }
 
@@ -69,9 +69,9 @@ namespace SoloAquaticMod
 
         public SoloPlanetOptions()
         {
-            UseCustomMapSize = false;
-            CustomWidth = 160;
-            CustomHeight = 274;
+            UseCustomMapSize = true;
+            CustomWidth = 192;
+            CustomHeight = 320;
             ExtraMobDensityPercent = 35;
             SelectedStartPlanet = new List<string> { "aquatic" };
             FeatureCounts = new Dictionary<string, int>();
@@ -110,9 +110,9 @@ namespace SoloAquaticMod
 
         private static void Normalize(SoloPlanetOptions o)
         {
-            if (o.CustomWidth < 128) o.CustomWidth = 128;
+            if (o.CustomWidth < 160) o.CustomWidth = 160;
             if (o.CustomWidth > 384) o.CustomWidth = 384;
-            if (o.CustomHeight < 192) o.CustomHeight = 192;
+            if (o.CustomHeight < 240) o.CustomHeight = 240;
             if (o.CustomHeight > 448) o.CustomHeight = 448;
             if (o.ExtraMobDensityPercent < 10) o.ExtraMobDensityPercent = 10;
             if (o.ExtraMobDensityPercent > 200) o.ExtraMobDensityPercent = 200;
