@@ -175,6 +175,41 @@ namespace SoloAquaticMod
                 }
             }
 
+            // On tiny maps the edge cells are often vacuum/void, so
+            // DrawWorldBorder skips them and the asteroid has no visible
+            // unobtanium rim. Fill the edges with the start subworld, then put
+            // the space surface back on top, so left/right/bottom get a normal
+            // border while the top stays open to space.
+            if (world.unknownCellsAllowedSubworlds != null)
+            {
+                string edgeFiller = world.startSubworldName;
+                if (!string.IsNullOrEmpty(edgeFiller))
+                {
+                    world.unknownCellsAllowedSubworlds.Add(MakeSubworldFilter(
+                        ProcGen.World.AllowedCellsFilter.Command.Replace,
+                        ProcGen.World.AllowedCellsFilter.TagCommand.DistanceFromTag,
+                        "AtEdge", 0, 0, new[] { edgeFiller }));
+                }
+                List<string> spaceNames = FindSpaceSubworlds(world);
+                if (spaceNames.Count > 0)
+                {
+                    world.unknownCellsAllowedSubworlds.Add(MakeSubworldFilter(
+                        ProcGen.World.AllowedCellsFilter.Command.Replace,
+                        ProcGen.World.AllowedCellsFilter.TagCommand.DistanceFromTag,
+                        "AtSurface", 0, 1, spaceNames));
+                }
+            }
+
+            // Keep the normal border visible, but use a compact 2-cell rim so
+            // a 96x96 asteroid is not mostly border.
+            if (world.defaultsOverrides != null && world.defaultsOverrides.data != null)
+            {
+                world.defaultsOverrides.data["DrawWorldBorder"] = true;
+                world.defaultsOverrides.data["DrawWorldBorderForce"] = false;
+                world.defaultsOverrides.data["WorldBorderThickness"] = 2;
+                world.defaultsOverrides.data["WorldBorderRange"] = 0;
+            }
+
             // WorldLayout still requires OverworldMinNodes points. Native
             // 160x274 uses 18 points per fixed density; at 128x96 that can
             // yield fewer than the default minimum of 5. Use TinyStart's
@@ -194,6 +229,21 @@ namespace SoloAquaticMod
                 defaults.data["OverworldDensityMax"] = density;
                 defaults.data["OverworldAvoidRadius"] = avoid;
             }
+        }
+
+        private static List<string> FindSpaceSubworlds(ProcGen.World world)
+        {
+            List<string> result = new List<string>();
+            if (world.subworldFiles == null) return result;
+            foreach (WeightedSubworldName subworld in world.subworldFiles)
+            {
+                if (subworld == null || string.IsNullOrEmpty(subworld.name)) continue;
+                if (subworld.name.IndexOf("space", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    result.Add(subworld.name);
+                }
+            }
+            return result;
         }
 
         private static string FindCompactFiller(ProcGen.World world)
