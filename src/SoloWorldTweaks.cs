@@ -127,7 +127,11 @@ namespace SoloAquaticMod
                     // Native minCounts are tuned for 160x274. On tiny maps they
                     // would throw "Could not guarantee minCount", so make every
                     // non-start subworld a weighted optional filler instead.
+                    // Also remove per-subworld maxCount limits: otherwise a
+                    // filler with maxCount 1 disappears after the first node and
+                    // the remaining nodes have no allowed subworld.
                     subworld.minCount = 0;
+                    subworld.maxCount = int.MaxValue;
                 }
             }
 
