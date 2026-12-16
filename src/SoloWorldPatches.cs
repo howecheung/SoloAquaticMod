@@ -39,10 +39,10 @@ namespace SoloAquaticMod
     {
         public static void Prefix()
         {
-            Strings.Add("STRINGS.WORLDS.SOLO_AQUATIC_WORLD.NAME", "小汪洋星·单星球");
+            Strings.Add("STRINGS.WORLDS.SOLO_AQUATIC_WORLD.NAME", "小汪洋星·单星计划");
             Strings.Add("STRINGS.WORLDS.SOLO_AQUATIC_WORLD.DESCRIPTION",
                 "一颗被完整保留的小汪洋星，没有其他星球；可在模组选项中定制地图大小、泉与火山、地形、动植物。");
-            Strings.Add("STRINGS.CLUSTER_NAMES.SOLO_AQUATIC_CLUSTER.NAME", "单星球（星球可定制）");
+            Strings.Add("STRINGS.CLUSTER_NAMES.SOLO_AQUATIC_CLUSTER.NAME", "单星计划");
             Strings.Add("STRINGS.CLUSTER_NAMES.SOLO_AQUATIC_CLUSTER.DESCRIPTION",
                 "只有一颗起始星球的星群：没有其他星球，但太空中仍然有资源点与遗物；可在模组选项中选择起始星球类型并设置地图大小、泉/火山、额外地形、物种与植物。");
         }

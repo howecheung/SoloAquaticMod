@@ -13,4 +13,4 @@ New-Item -ItemType Directory -Path $Destination -Force | Out-Null
 Get-ChildItem $source -Force | Copy-Item -Destination $Destination -Recurse -Force
 
 Write-Host "Installed to: $Destination"
-Write-Host "Enable '单星球（可定制）' in the game's Mods screen before starting a new colony."
+Write-Host "Enable '单星计划' in the game's Mods screen before starting a new colony."
