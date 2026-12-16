@@ -99,8 +99,8 @@ namespace SoloAquaticMod
         {
             if (!options.UseCustomMapSize) return;
             Vector2I size = new Vector2I(
-                Mathf.Clamp(options.CustomWidth, 128, 384),
-                Mathf.Clamp(options.CustomHeight, 96, 448));
+                Mathf.Clamp(options.CustomWidth, 64, 384),
+                Mathf.Clamp(options.CustomHeight, 64, 448));
             if (world.worldsize.x != size.x || world.worldsize.y != size.y)
             {
                 SetProp(world, "worldsize", size);
@@ -182,11 +182,17 @@ namespace SoloAquaticMod
             DefaultSettings defaults = world.defaultsOverrides;
             if (defaults != null && defaults.data != null)
             {
+                // TinyStart uses density 20 / avoid 10. For 64x64 and other
+                // ultra-small canvases, sample denser so WorldLayout still gets
+                // a start node.
+                bool ultra = world.worldsize.x < 100 || world.worldsize.y < 100;
+                float density = ultra ? 40f : 20f;
+                float avoid = ultra ? 4f : 10f;
                 defaults.data["OverworldMinNodes"] = 1;
                 defaults.data["OverworldMaxNodes"] = 200;
-                defaults.data["OverworldDensityMin"] = 20f;
-                defaults.data["OverworldDensityMax"] = 20f;
-                defaults.data["OverworldAvoidRadius"] = 10f;
+                defaults.data["OverworldDensityMin"] = density;
+                defaults.data["OverworldDensityMax"] = density;
+                defaults.data["OverworldAvoidRadius"] = avoid;
             }
         }
 

@@ -25,13 +25,13 @@ namespace SoloAquaticMod
         [JsonProperty]
         public bool UseCustomMapSize { get; set; }
 
-        [Option("地图宽度", "128~384 格；128×96 / 128×128 会自动精简原生生态与泉，保留起始生态和太空。", CatWorld)]
-        [Limit(128, 384)]
+        [Option("地图宽度", "64~384 格；64×64 / 96×96 / 128×128 会自动精简原生生态与泉；极小地图为实验性。", CatWorld)]
+        [Limit(64, 384)]
         [JsonProperty]
         public int CustomWidth { get; set; }
 
-        [Option("地图高度", "96~448 格；低于 160×274 时自动进入精简生成模式（160×240 也会精简）。", CatWorld)]
-        [Limit(96, 448)]
+        [Option("地图高度", "64~448 格；低于 160×274 时自动进入精简生成模式；64×64 为实验性极小地图。", CatWorld)]
+        [Limit(64, 448)]
         [JsonProperty]
         public int CustomHeight { get; set; }
 
@@ -110,9 +110,9 @@ namespace SoloAquaticMod
 
         private static void Normalize(SoloPlanetOptions o)
         {
-            if (o.CustomWidth < 128) o.CustomWidth = 128;
+            if (o.CustomWidth < 64) o.CustomWidth = 64;
             if (o.CustomWidth > 384) o.CustomWidth = 384;
-            if (o.CustomHeight < 96) o.CustomHeight = 96;
+            if (o.CustomHeight < 64) o.CustomHeight = 64;
             if (o.CustomHeight > 448) o.CustomHeight = 448;
             if (o.ExtraMobDensityPercent < 10) o.ExtraMobDensityPercent = 10;
             if (o.ExtraMobDensityPercent > 200) o.ExtraMobDensityPercent = 200;
