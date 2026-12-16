@@ -61,6 +61,10 @@ namespace SoloAquaticMod
                 ProcGen.World world = data.world;
                 RemoveCrossPlanetRules(world);
                 ApplyMapSize(world, options);
+                Debug.Log("[SoloAquaticMod] world=" + world.filePath + " size=" +
+                    world.worldsize.x + "x" + world.worldsize.y + " compact=" +
+                    IsCompactWorld(world.worldsize) + " nativeRules=" +
+                    (world.worldTemplateRules == null ? -1 : world.worldTemplateRules.Count));
                 ApplyCompactWorldRules(world);
                 ApplyExtraFeatures(world, options);
                 ApplyExtraTerrain(data, world, options);
@@ -138,11 +142,21 @@ namespace SoloAquaticMod
             }
 
             // GuaranteeOne/GuaranteeAll POIs (reef, abyss, ocean, gravitas,
-            // curated geysers) do not fit on a tiny map. Drop the native list;
-            // ApplyExtraFeatures will append the player's explicit selections.
+            // curated geysers) can fail on a tiny map. Keep the native rules,
+            // but downgrade guarantees to optional TryOne attempts so they can
+            // still appear when space allows without failing worldgen.
             if (world.worldTemplateRules != null)
             {
-                world.worldTemplateRules.Clear();
+                foreach (ProcGen.World.TemplateSpawnRules rule in world.worldTemplateRules)
+                {
+                    if (rule == null) continue;
+                    if (rule.listRule == ProcGen.World.TemplateSpawnRules.ListRule.TryOne) continue;
+                    SetProp(rule, "listRule", ProcGen.World.TemplateSpawnRules.ListRule.TryOne);
+                    int times = rule.times;
+                    if (times < 1) times = 1;
+                    SetProp(rule, "times", times);
+                    SetProp(rule, "allowDuplicates", true);
+                }
             }
 
             // Native unknown-cell rules can leave some Voronoi nodes with an
@@ -218,11 +232,8 @@ namespace SoloAquaticMod
             if (options.FeatureCounts == null) return;
 
             bool compact = IsCompactWorld(world.worldsize);
-            if (compact)
-            {
-                Debug.Log("[SoloAquaticMod] Compact feature placement: " +
-                    options.FeatureCounts.Count + " selected types");
-            }
+            Debug.Log("[SoloAquaticMod] Feature placement: " +
+                options.FeatureCounts.Count + " selected types, compact=" + compact);
 
             foreach (KeyValuePair<string, int> pair in options.FeatureCounts)
             {
@@ -298,11 +309,8 @@ namespace SoloAquaticMod
                 Debug.LogWarning("[SoloAquaticMod] No valid templates for rule " + ruleId);
                 return;
             }
-            if (compact)
-            {
-                Debug.Log("[SoloAquaticMod] Compact feature rule " + ruleId +
-                    " templates=" + valid.Count + " times=" + times);
-            }
+            Debug.Log("[SoloAquaticMod] Feature rule " + ruleId +
+                " compact=" + compact + " templates=" + valid.Count + " times=" + times);
 
             ProcGen.World.TemplateSpawnRules rule = new ProcGen.World.TemplateSpawnRules();
             SetProp(rule, "ruleId", ruleId);
