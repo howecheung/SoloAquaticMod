@@ -133,6 +133,20 @@ namespace SoloAquaticMod
             {
                 world.worldTemplateRules.Clear();
             }
+
+            // WorldLayout still requires OverworldMinNodes points. Native
+            // 160x274 uses 18 points per fixed density; at 128x96 that can
+            // yield fewer than the default minimum of 5. Use TinyStart's
+            // proven tiny-map sampling: density 20, avoid radius 10, min 1.
+            DefaultSettings defaults = world.defaultsOverrides;
+            if (defaults != null && defaults.data != null)
+            {
+                defaults.data["OverworldMinNodes"] = 1;
+                defaults.data["OverworldMaxNodes"] = 200;
+                defaults.data["OverworldDensityMin"] = 20f;
+                defaults.data["OverworldDensityMax"] = 20f;
+                defaults.data["OverworldAvoidRadius"] = 10f;
+            }
         }
 
         private static void ApplyExtraFeatures(ProcGen.World world, SoloPlanetOptions options)
