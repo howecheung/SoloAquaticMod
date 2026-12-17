@@ -12,3 +12,5 @@ Oxygen Not Included and its original game assets are copyright Klei Entertainmen
   - a few generated labels/icons for candidates without an exact source icon.
   Rights to the underlying game art remain with Klei Entertainment; these files
   are included only so the local mod's picker can display matching icons.
+
+- **Cover art** — generated with an AI image model (Flux via Pollinations) and composed locally with the Chinese title/text; no original Klei artwork is embedded in the cover.
